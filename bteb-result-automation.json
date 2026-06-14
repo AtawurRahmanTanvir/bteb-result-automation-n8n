@@ -1,0 +1,307 @@
+{
+  "name": "bteb-result-automation",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "BTEB রেজাল্ট প্রসেসিং পোর্টাল",
+        "formDescription": "BTEB-এর মূল পিডিএফ ফাইলটি আপলোড করুন এবং চোখের পলকে আপনার ও আপনার ক্লাসের সবার রেজাল্ট আলাদাভাবে সরাসরি ইমেইলে পেয়ে যান!\n\n⚠️ সতর্কতা: সার্ভার ওভারলোড এড়াতে একবারে সর্বোচ্চ ২৫০ জনের রেজাল্ট প্রসেস করা যাবে। দয়া করে শুরুর রোল এবং শেষ রোলের ব্যবধান ২৫০ এর নিচে রাখুন।",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "আপনার নাম",
+              "fieldName": "user_name",
+              "placeholder": "আপনার পুরো নাম লিখুন"
+            },
+            {
+              "fieldLabel": "আপনার প্রতিষ্ঠানের নাম",
+              "fieldName": "institute_name",
+              "placeholder": "আপনার পলিটেকনিকের পুরো নাম লিখুন"
+            },
+            {
+              "fieldLabel": "টেকনোলজি / ডিপার্টমেন্ট",
+              "fieldName": "technology",
+              "placeholder": "আপনার টেকনোলজির নাম লিখুন"
+            },
+            {
+              "fieldLabel": "আপনার ইমেইল ঠিকানা",
+              "fieldType": "email",
+              "fieldName": "email",
+              "placeholder": "এই ইমেইল ঠিকানায় আপনাকে রেজাল্ট আউটপুট পাঠানো হবে।"
+            },
+            {
+              "fieldLabel": "সেশন ",
+              "fieldType": "number",
+              "fieldName": "session"
+            },
+            {
+              "fieldLabel": "সেমিস্টার",
+              "fieldType": "dropdown",
+              "fieldName": "semester",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "1st"
+                  },
+                  {
+                    "option": "2nd"
+                  },
+                  {
+                    "option": "3rd"
+                  },
+                  {
+                    "option": "4th"
+                  },
+                  {
+                    "option": "5th"
+                  },
+                  {
+                    "option": "6th"
+                  },
+                  {
+                    "option": "7th"
+                  },
+                  {
+                    "option": "8th"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldLabel": "শুরুর রোল নম্বর",
+              "fieldType": "number",
+              "fieldName": "start_roll",
+              "placeholder": "আপনার ক্লাসের প্রথম  জনের রোল নম্বরটি এখানে দিন।"
+            },
+            {
+              "fieldLabel": "শেষ রোল নম্বর",
+              "fieldType": "number",
+              "fieldName": "end_roll",
+              "placeholder": "আপনার ক্লাসের শেষ জনের রোল নম্বরটি এখানে দিন।"
+            },
+            {
+              "fieldLabel": "BTEB রেজাল্ট ফাইল",
+              "fieldType": "file",
+              "fieldName": "data",
+              "multipleFiles": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.5,
+      "position": [
+        -320,
+        0
+      ],
+      "id": "476f132e-7b2e-4f81-87ae-6d404605be78",
+      "name": "On form submission",
+      "webhookId": "4958d1b0-a262-4e22-98fe-d8d00798243a"
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        -80,
+        0
+      ],
+      "id": "017abd9d-133c-451d-bbde-9ce4d2d8eb47",
+      "name": "Extract from File"
+    },
+    {
+      "parameters": {
+        "jsCode": "// ============================================================================\n// BTEB RESULT PROCESSING & DYNAMIC PDF DASHBOARD GENERATOR (SAAS LEVEL)\n// ============================================================================\n\n// ১. ইনপুট ডেটা এবং মেটাডেটা রিসিভ করা\nconst formData = $('On form submission').first().json;\nconst rawPdfText = $('Extract from File').first().json.text;\n\n// Helper function to dynamically find keys\nfunction findKey(data, keyStrings) {\n    for (let key in data) {\n        if (keyStrings.some(str => key.toLowerCase().includes(str))) {\n            return data[key];\n        }\n    }\n    return \"\";\n}\n\n// Auto-generate session based on current year\nconst currentYear = new Date().getFullYear();\nconst autoSession = `${currentYear}-${currentYear + 1}`; // Example: \"2026-2027\"\n\n// ইনপুট ভেরিয়েবল ম্যাপিং\nconst instituteName = formData.institute_name || formData.institute || findKey(formData, ['institute', 'প্রতিষ্ঠান']) || \"Polytechnic Institute\";\nconst technologyName = formData.technology || formData.department || findKey(formData, ['technology', 'department', 'টেকনোলজি', 'ডিপার্টমেন্ট']) || \"Technology\";\n// সেশন এখন অটোমেটিক জেনারেট হবে, ফর্মের ডেটার ওপর নির্ভর করবে না\nconst sessionYear = autoSession; \nconst semester = formData.semester || formData.Semester || findKey(formData, ['semester', 'সেমিস্টার']) || \"\"; \nconst userEmail = formData.email || formData.Email || findKey(formData, ['email', 'ইমেইল']) || \"client@example.com\";\nconst creatorSignature = \"Atawur Rahman\";\n\n// ২. অটো-কারেক্টিং রোল ভ্যালিডেশন লজিক\nconst rawStart = parseInt(formData.start_roll || formData.startRoll || findKey(formData, ['start']), 10);\nconst rawEnd = parseInt(formData.end_roll || formData.endRoll || findKey(formData, ['end']), 10);\nconst startRoll = Math.min(rawStart, rawEnd);\nconst endRoll = Math.max(rawStart, rawEnd);\n\n// ৩. BTEB Subject Dictionary (Probidhan 2022)\nconst btebSubjects = {\n    \"1441\": \"Statistic\", \"1941\": \"Yarn Manufacturing-II\", \"1942\": \"Fabric Manufacturing-II\", \"1943\": \"Wet Processing-I\", \"1944\": \"Textile Testing & Quality Control-I\", \"1951\": \"Yarn Manufacturing-III\", \"1952\": \"Fabric Manufacturing-III\", \"1953\": \"Wet Processing-II\", \"1954\": \"Clothing-l\", \"1955\": \"Textile Testing & Quality Control-II\", \"1956\": \"Fabric Structure & Analysis-l\", \"2013\": \"Book Keeping & Accounting\", \"5722\": \"English-II\", \"5821\": \"Social Science-II\", \"5840\": \"Environmental Studies\", \"6632\": \"Computer Application-II\", \"21011\": \"Engineering Drawing\", \"21111\": \"General Textile Processing-I\", \"21121\": \"General Textile Processing-II\", \"21131\": \"Natural Textile Fibre\", \"21132\": \"Yarn Manufacturing-l\", \"21141\": \"Man Made Fibre & Filament\", \"21142\": \"Yarn Manufacturing-II\", \"21151\": \"Textile Testing & Quality Control-l\", \"21161\": \"Textile Testing & Quality Control-II\", \"21173\": \"Production Planning & Control\", \"21231\": \"Fabric Manufacturing-l\", \"21241\": \"Fabric Manufacturing-II\", \"21251\": \"Fabric Structure & Design\", \"21262\": \"Advanced Fabric Structure & Design\", \"21341\": \"Wet Processing-I\", \"21342\": \"Sustainability in Textile Industry\", \"21351\": \"Wet Processing-II\", \"21441\": \"Apparel Manufacturing-l\", \"21451\": \"Apparel Manufacturing-II\", \"21452\": \"Compliance in Textile Industry\", \"21461\": \"Application of Computer in Apparel Manufacturing\", \"21462\": \"Garments Washing & Dyeing\", \"21471\": \"Special Apparel Production\", \"21472\": \"Compliance in Apparel Textile Industry\", \"21474\": \"Commercial Issues in Apparel Business\", \"21481\": \"Industrial Training\", \"21761\": \"Fundamental of Merchandising\", \"21861\": \"General Maintenance & Utility Service\", \"21875\": \"Apparel Manufacturing Machinery and Maintenance\", \"22311\": \"Introduction to Bangladesh Agriculture\", \"22321\": \"Production Technology of Agronomic Crops-I\", \"22331\": \"Production Technology of Agronomic Crops-II\", \"22332\": \"Agricultural Economics\", \"22333\": \"Soil Science-l\", \"22334\": \"Cultivation of Vegetables\", \"22335\": \"Agricultural Extension-I\", \"22336\": \"Fish Culture Management\", \"22341\": \"Soil Science-II\", \"22342\": \"Mensuration and Statistics\", \"22343\": \"Forest and Forestation\", \"22344\": \"Cultivation of Fruits\", \"22345\": \"Fundamental and Ecological Entomology\", \"22351\": \"Agroforestry & Biodiversity\", \"22352\": \"Crop Disease Management\", \"22353\": \"Plant Nutrition and Fertilizer Management\", \"22354\": \"Cultivation of Flowers & Ornamental Plants\", \"22355\": \"Agricultural Mechanization\", \"22356\": \"Irrigation and Water Management\", \"22361\": \"Organic Agriculture\", \"22362\": \"Pest Management and Economic Entomology\", \"22363\": \"Horticultural Nursery Management\", \"22364\": \"Seed Technology\", \"22365\": \"Food Processing\", \"22366\": \"Agricultural Extension-II\", \"22371\": \"Farm Management\", \"22372\": \"Agro Environment and Disaster Management\", \"22373\": \"Food and Nutrition Management\", \"22374\": \"Self Employment and Entrepreneurship Development\", \"22375\": \"Postharvest Technology\", \"22376\": \"Cultivation of Species Crops\", \"22377\": \"Co-operative and Agricultural Marketing\", \"22381\": \"Field Attachment Training\", \"25711\": \"Bangla-l\", \"25712\": \"English-I\", \"25721\": \"Bangla-II\", \"25722\": \"English-II\", \"25811\": \"Social Science\", \"25812\": \"Physical Education & Life Skills Development\", \"25831\": \"Business Communication\", \"25841\": \"Accounting\", \"25842\": \"Accounting & Cost Management\", \"25851\": \"Principles of Marketing\", \"25852\": \"Industrial Management\", \"25853\": \"Innovation & Entrepreneurship\", \"25911\": \"Mathematics-l\", \"25912\": \"Physics-l\", \"25913\": \"Chemistry\", \"25914\": \"Chemistry-l\", \"25915\": \"Biology-l\", \"25916\": \"Statistics\", \"25921\": \"Mathematics-II\", \"25922\": \"Physics-II\", \"25924\": \"Chemistry-II\", \"25925\": \"Biology-II\", \"25926\": \"Biology-II\", \"25931\": \"Mathematics-III\", \"26211\": \"Automobile Fundamentals\", \"26411\": \"Civil Engineering Materials\", \"26421\": \"Civil Engineering Drawing\", \"26431\": \"Structural Mechanics\", \"26432\": \"Surveying-l\", \"26433\": \"Construction Process-l\", \"26441\": \"Construction Process-II\", \"26442\": \"Estimating & Costing-l\", \"26443\": \"Civil CAD-I\", \"26444\": \"Surveying-II\", \"26445\": \"Geotechnical Engineering\", \"26446\": \"Hydrology\", \"26451\": \"Foundation Engineering\", \"26452\": \"Civil CAD-II\", \"26453\": \"Surveying-III\", \"26454\": \"Theory of Structure\", \"26455\": \"Water Supply Engineering\", \"26456\": \"Hydraulics\", \"26461\": \"Water Resources Engineering\", \"26462\": \"Advance Surveying\", \"26463\": \"Transportation Engineering-l\", \"26464\": \"Design of Structure-l\", \"26471\": \"Civil Engineering Project\", \"26472\": \"Sanitary Engineering\", \"26473\": \"Transportation Engineering-II\", \"26474\": \"Design of Structure-II\", \"26475\": \"Estimating & Costing-II\", \"26481\": \"Industrial Attachment\", \"26521\": \"Wood Workshop Practice\", \"26611\": \"Computer Office Application\", \"26667\": \"Programming in C\", \"26711\": \"Basic Electricity\", \"26712\": \"Electrical Engineering Materials\", \"26721\": \"Electrical Circuits-l\", \"26722\": \"Electrical Engineering Drawing\", \"26731\": \"Electrical Circuits-II\", \"26741\": \"Electrical Installation, Planning and Estimating\", \"26742\": \"DC Machine\", \"26751\": \"Generation of Electrical Power\", \"26752\": \"Electrical & Electronic Measurements-l\", \"26761\": \"AC Machine-I\", \"26762\": \"Transmission and Distribution of Electrical Power-l\", \"26763\": \"Electrical & Electronic Measurements-II\", \"26771\": \"AC Machine-II\", \"26772\": \"Transmission and Distribution of Electrical Power-II\", \"26811\": \"Basic Electronics\", \"26821\": \"Electronic Devices and Circuits\", \"26831\": \"Digital Electronics-I\", \"26832\": \"Power Electronics\", \"26841\": \"Digital Electronics-II\", \"26842\": \"Communication Engineering\", \"26843\": \"Networks, Filters and Transmission lines\", \"26844\": \"Electronic Servicing\", \"26851\": \"Television Engineering\", \"26852\": \"Electronic Appliances\", \"26861\": \"TV Studio and Broadcasting\", \"26862\": \"Microcontroller and Embedded System\", \"26863\": \"PCB Design and Prototyping\", \"26871\": \"Microwave Radar and Navigation Aids\", \"26872\": \"Industrial Automation and PLC\", \"26873\": \"Control System and Robotics\", \"26874\": \"Electronic Project\", \"26881\": \"Industrial Attachment\", \"27011\": \"Basic Workshop Practice\", \"27012\": \"Machine Shop Practice I\", \"27021\": \"Mechanical Engineering Drawing\", \"27022\": \"Mechanical Engineering Materials\", \"27031\": \"Machine Shop Practice-II\", \"27032\": \"Machine Shop Practice II\", \"27041\": \"Engineering Mechanics\", \"27042\": \"Machine Shop Practice III\", \"27043\": \"Metallurgy\", \"27051\": \"Fluid Mechanics & Machineries\", \"27052\": \"Mechanical Estimating & Costing\", \"27053\": \"Advanced Welding-l\", \"27054\": \"Foundry & Pattern Making\", \"27055\": \"Manufacturing Process\", \"27061\": \"Strength of Materials\", \"27062\": \"Mechanical Measurement & Metrology\", \"27063\": \"CAD & CAM\", \"27064\": \"Advanced Welding-II\", \"27065\": \"Plant Engineering & Maintenance\", \"27071\": \"Design of Machine Elements\", \"27072\": \"Tool Design\", \"27073\": \"Heat Treatment of Metal\", \"27074\": \"Mechanical Engineering Project\", \"27075\": \"Production Planning & Control\", \"27081\": \"Industrial Attachment\", \"27131\": \"Engineering Thermodynamics\", \"27231\": \"RAC Cycles and Components\", \"27271\": \"Surgical Preparation and Post Operative Care\", \"27435\": \"Livestock and Poultry Production\", \"27931\": \"Marine IC Engine-I\", \"27941\": \"Fluid Mechanics & Hydraulic Machinery\", \"27942\": \"Marine IC Engine-II\", \"27951\": \"Marine Auxiliary Systems\", \"27952\": \"Marine Boiler & Steam Engineering\", \"27953\": \"Marine Fuels & Lubricants\", \"27954\": \"Marine IC Engine Operation & Maintenance\", \"27955\": \"Basic Safety & Security\", \"27956\": \"Maritime Laws\", \"27957\": \"Machine Drawing\", \"27961\": \"Power System Protection\", \"27962\": \"Marine Electrical Installation & Instrumentation\", \"27963\": \"Shipboard Deck Machinery, Outfittings & Bridge Equipment\", \"27964\": \"Marine Propulsion & Steering System\", \"27965\": \"Marine Environmental Science\", \"27971\": \"Leadership & Professional Ethics\", \"27972\": \"Advanced Machine Drawing\", \"27973\": \"Marine IC Engine Overhauling and Record Keeping\", \"27974\": \"Career Guideline in Maritime Sector\", \"27975\": \"Applied Mechanics\", \"27976\": \"Applied Heat\", \"27977\": \"Control Engineering & Mechatronics\", \"27981\": \"Industrial Attachment\", \"28021\": \"General Ship Knowledge\", \"28041\": \"Naval Architecture\", \"28042\": \"Welding\", \"28051\": \"Shipbuilding Drawing\", \"28052\": \"Shipyard Practice\", \"28053\": \"Ship Construction & Repair\", \"28061\": \"Ship Design\", \"28062\": \"Advanced Welding\", \"28063\": \"Estimating & Costing in Shipbuilding\", \"28081\": \"Industrial Attachment\", \"28511\": \"Computer Office Application\", \"28521\": \"Python Programming\", \"28522\": \"Computer Graphics Design-I\", \"28563\": \"Sensor & IOT System Microcontroller Based\", \"28564\": \"System Design & Development\", \"28565\": \"Surveillance Security System\", \"28566\": \"Web Development Project\", \"28567\": \"Programming in C\", \"28654\": \"Bio-Medical Instruments\", \"28861\": \"Advanced Construction\", \"28863\": \"Steel Structures\", \"28871\": \"Construction Management & Documentation\", \"29041\": \"Environmental Studies\", \"29231\": \"Mechatronics & PLC\", \"65711\": \"Bangla\", \"65712\": \"English\", \"65912\": \"Physics-1\", \"65921\": \"Mathematics-2\", \"66623\": \"Graphic Design-1\", \"66823\": \"Analog Electronics\"\n};\n\n// Helper function to map subject codes to names\nfunction getSubjectNames(subjectsStr) {\n    if (!subjectsStr) return \"\";\n    let subjectList = subjectsStr.split(',').map(s => s.trim());\n    let namedSubjects = subjectList.map(item => {\n        let cleanCodeMatch = item.match(/\\d+/);\n        if (cleanCodeMatch) {\n            let code = cleanCodeMatch[0];\n            let name = btebSubjects[code];\n            if (name) {\n                return name; \n            }\n        }\n        return item; \n    });\n    return namedSubjects.join(', ');\n}\n\n\n// ৪. কোর রেজাল্ট এক্সট্রাকশন ইঞ্জিন\nlet finalResults = [];\nlet passCount = 0;\nlet refCount = 0;\nlet notFoundCount = 0;\n\nfor (let r = startRoll; r <= endRoll; r++) {\n    let rollStr = r.toString();\n    \n    let rollRegex = new RegExp(\"\\\\b\" + rollStr + \"\\\\b\\\\s*[({]?\", \"i\");\n    let rollMatch = rawPdfText.match(rollRegex);\n\n    if (rollMatch) {\n        let startIndex = rollMatch.index + rollMatch[0].length;\n        let chunk = rawPdfText.substring(startIndex, startIndex + 400); \n\n        let nextRollMatch = chunk.match(/\\s\\d{6}\\b/);\n        if (nextRollMatch) {\n            chunk = chunk.substring(0, nextRollMatch.index);\n        }\n        chunk = chunk.trim(); \n\n        let gpaRegex = /(gpa\\s*[a-z0-9]*|cgpa)\\s*[:.=]\\s*([\\d.]+)/gi;\n        let gpaMatches = [...chunk.matchAll(gpaRegex)];\n\n        if (gpaMatches.length > 0 && !/(ref|ret|set|sub)/i.test(chunk)) {\n            let parsedGpas = gpaMatches.map(m => {\n                let rawKey = m[1].toLowerCase().replace(/\\s+/g, '');\n                let val = m[2];\n                let num = 0;\n                let isCgpa = rawKey === 'cgpa';\n\n                if (rawKey === 'gpal' || rawKey === 'gpaz' || rawKey === 'gpa1') {\n                    num = 1;\n                } else {\n                    let extractedNum = rawKey.match(/\\d+/);\n                    if (extractedNum) num = parseInt(extractedNum[0], 10);\n                }\n                return { rawKey, num, val, isCgpa };\n            });\n\n            parsedGpas.sort((a, b) => b.num - a.num);\n\n            let gpaHtml = '';\n            if (parsedGpas[0].isCgpa) {\n                gpaHtml = `CGPA: <strong style=\"color:#00FFA3\">${parsedGpas[0].val}</strong>`;\n            } else {\n                gpaHtml = `Current GPA: <strong style=\"color:#00FFA3\">${parsedGpas[0].val}</strong>`;\n                if (parsedGpas.length > 1) {\n                    gpaHtml += `<br><span style=\"font-size:20px; color:#AAAAAA;\">Previous GPA: ${parsedGpas[1].val}</span>`;\n                }\n                for (let i = 2; i < parsedGpas.length; i++) {\n                    gpaHtml += `<br><span style=\"font-size:18px; color:#888888;\">GPA ${parsedGpas[i].num}: ${parsedGpas[i].val}</span>`;\n                }\n            }\n\n            finalResults.push({ roll: rollStr, status: \"PASS\", gpaHtml: gpaHtml });\n            passCount++;\n        }\n        else if (/ref_sub/i.test(chunk)) {\n            let subjectsStr = chunk.split(/ref_sub[:.]?/i)[1] || chunk;\n            let rawSubjects = subjectsStr.replace(/[})]\\s*$/, '').replace(/\\n/g, ' ').trim();\n            let mappedSubjects = getSubjectNames(rawSubjects); \n            finalResults.push({ roll: rollStr, status: \"REFERRED\", subjects: mappedSubjects });\n            refCount++;\n        }\n        else {\n            let subjectsMatch = chunk.match(/^[({]?([\\s\\S]*?)[})]?\\s*$/);\n            let rawSubjects = subjectsMatch ? subjectsMatch[1].replace(/\\n/g, ' ').trim() : chunk.replace(/\\n/g, ' ').trim();\n            \n            if (!rawSubjects || rawSubjects.length < 2) {\n                finalResults.push({ roll: rollStr, status: \"NOT FOUND\", details: \"Unrecognized Data Format\" });\n                notFoundCount++;\n            } else {\n                let mappedSubjects = getSubjectNames(rawSubjects); \n                finalResults.push({ roll: rollStr, status: \"REFERRED\", subjects: mappedSubjects });\n                refCount++;\n            }\n        }\n    } else {\n        finalResults.push({ roll: rollStr, status: \"NOT FOUND\", details: \"Record unavailable in BTEB server\" });\n        notFoundCount++;\n    }\n}\n\n// ৫. ডাইনামিক ম্যাথমেটিক্যাল পিক্সেল-ম্যাপিং এবং ডাইনামিক হাইট ক্যালকুলেশন\nconst totalItems = finalResults.length;\nlet columns = Math.max(3, Math.ceil(Math.sqrt(totalItems)));\nif (totalItems <= 4) columns = totalItems; \n\nconst boxWidth = 380;\nconst gap = 40;\nconst padding = 60;\nconst headerSpace = 750;\n\nlet totalGridHeight = 0;\nconst numRows = Math.ceil(totalItems / columns);\n\nfor (let i = 0; i < numRows; i++) {\n    let rowItems = finalResults.slice(i * columns, (i + 1) * columns);\n    let maxRowHeight = 280; \n\n    rowItems.forEach(item => {\n        let contentHeight = 180; \n        if (item.status === \"PASS\" && item.gpaHtml) {\n            let lines = (item.gpaHtml.match(/<br>/g) || []).length + 1;\n            contentHeight += lines * 35; \n        } else if (item.status === \"REFERRED\" && item.subjects) {\n            let chars = item.subjects.length;\n            let lines = Math.ceil(chars / 25); \n            contentHeight += lines * 30; \n        }\n        if (contentHeight > maxRowHeight) maxRowHeight = contentHeight;\n    });\n    totalGridHeight += maxRowHeight;\n}\n\nconst exactContentWidth = (columns * boxWidth) + ((columns - 1) * gap);\nconst totalWidthPx = exactContentWidth + (padding * 2);\nconst totalHeightPx = totalGridHeight + (Math.max(0, numRows - 1) * gap) + headerSpace + padding + 150; \n\nconst dynamicWidthInches = (totalWidthPx / 96).toFixed(2);\nconst dynamicHeightInches = (totalHeightPx / 96).toFixed(2);\n\n// ৬. ডাইনামিক HTML এবং CSS ইনজেকশন\nlet htmlBoxes = '';\n\nfinalResults.forEach(item => {\n    let borderColor, statusColor, contentHtml, bgShadow;\n\n    if (item.status === \"PASS\") {\n        borderColor = \"#00FFA3\";\n        statusColor = \"#00FFA3\";\n        bgShadow = \"rgba(0, 255, 163, 0.05)\";\n        contentHtml = `<div class=\"gpa-text\" style=\"color: #FFFFFF; font-size: 24px; font-weight: 500; line-height: 1.4;\">${item.gpaHtml}</div>`;\n    } else if (item.status === \"REFERRED\") {\n        borderColor = \"#FF4D6B\";\n        statusColor = \"#FF4D6B\";\n        bgShadow = \"rgba(255, 77, 107, 0.05)\";\n        contentHtml = `<div class=\"ref-sub\" style=\"color: #FFB3C1; font-size: 20px; line-height: 1.4;\">Ref: ${item.subjects}</div>`;\n    } else {\n        borderColor = \"#444444\";\n        statusColor = \"#888888\";\n        bgShadow = \"transparent\";\n        contentHtml = `<div class=\"not-found\" style=\"color: #666666; font-size: 22px; font-style: italic;\">${item.details}</div>`;\n    }\n\n    htmlBoxes += `\n        <div class=\"box\" style=\"border-top: 6px solid ${borderColor}; background: linear-gradient(180deg, #1E1E1E 0%, ${bgShadow} 100%);\">\n            <div class=\"roll\">${item.roll}</div>\n            <div class=\"status\" style=\"color: ${statusColor};\">${item.status}</div>\n            <div class=\"content-area\">${contentHtml}</div>\n        </div>\n    `;\n});\n\nconst finalHtml = `\n<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n    <meta charset=\"UTF-8\">\n    <style>\n        @page { size: ${dynamicWidthInches}in ${dynamicHeightInches}in; margin: 0; }\n        \n        html, body {\n            margin: 0; padding: 0;\n            background-color: #0D0D0D;\n            color: #FFFFFF;\n            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;\n            width: ${totalWidthPx}px;\n            height: ${totalHeightPx}px;\n            overflow: hidden;\n        }\n        \n        .main-wrapper {\n            padding: ${padding}px;\n            width: ${exactContentWidth}px;\n            margin: 0 auto;\n            display: flex;\n            flex-direction: column;\n            align-items: center;\n        }\n        \n        .header-wrapper {\n            text-align: center;\n            margin-bottom: 60px;\n            width: 100%;\n        }\n        .header-title { font-size: 72px; font-weight: 800; color: #FFFFFF; text-transform: uppercase; letter-spacing: 2px; margin: 0 0 15px 0; text-shadow: 0 4px 20px rgba(255,255,255,0.1); }\n        .inst-tech { font-size: 38px; color: #00FFA3; font-weight: 600; margin: 0 0 15px 0; text-transform: uppercase; letter-spacing: 1px; }\n        .session-info { font-size: 28px; color: #AAAAAA; margin: 0 0 40px 0; font-weight: 400; }\n        .creator-badge { display: inline-block; background: #1A1A1A; padding: 16px 40px; border-radius: 50px; border: 1px solid #333333; font-size: 24px; color: #B3B3B3; box-shadow: 0 10px 30px rgba(0,0,0,0.5); margin-top: 10px; }\n        .creator-badge strong { color: #FFFFFF; font-weight: 700; }\n        \n        .summary-container { display: flex; justify-content: space-between; width: 100%; margin-bottom: 70px; background: rgba(30, 30, 30, 0.6); backdrop-filter: blur(10px); padding: 40px; border-radius: 24px; box-sizing: border-box; border: 1px solid #2C2C2C; box-shadow: 0 20px 40px rgba(0,0,0,0.3); }\n        .sum-item { text-align: center; width: 23%; border-right: 1px solid #333; }\n        .sum-item:last-child { border-right: none; }\n        .sum-title { font-size: 22px; color: #888888; margin-bottom: 15px; text-transform: uppercase; letter-spacing: 1px; }\n        .sum-val { font-size: 64px; font-weight: 800; }\n        \n        .result-container { display: grid; grid-template-columns: repeat(${columns}, 1fr); gap: ${gap}px; width: 100%; align-items: stretch; }\n        \n        .box { background-color: #1E1E1E; border-radius: 20px; padding: 40px 30px; box-shadow: 0 15px 35px rgba(0,0,0,0.4); text-align: center; display: flex; flex-direction: column; justify-content: center; min-height: 280px; height: 100%; box-sizing: border-box; transition: transform 0.3s ease; }\n        .roll { font-size: 56px; font-weight: 800; letter-spacing: 2px; margin-bottom: 20px; color: #FFFFFF; }\n        .status { font-size: 26px; font-weight: 800; letter-spacing: 4px; margin-bottom: 25px; text-transform: uppercase; }\n        .content-area { display: flex; flex-direction: column; justify-content: center; flex-grow: 1; }\n    </style>\n</head>\n<body>\n    <div class=\"main-wrapper\">\n        <div class=\"header-wrapper\">\n            <h1 class=\"header-title\">${instituteName}</h1>\n            <div class=\"inst-tech\">${technologyName}</div>\n            <div class=\"session-info\">Semester: ${semester} | Session: ${sessionYear}</div>\n            <div class=\"creator-badge\">System Architecture & Automation by <strong>${creatorSignature}</strong></div>\n        </div>\n        \n        <div class=\"summary-container\">\n            <div class=\"sum-item\">\n                <div class=\"sum-title\">Total Processed</div>\n                <div class=\"sum-val\" style=\"color: #FFFFFF;\">${totalItems}</div>\n            </div>\n            <div class=\"sum-item\">\n                <div class=\"sum-title\">Total Passed</div>\n                <div class=\"sum-val\" style=\"color: #00FFA3;\">${passCount}</div>\n            </div>\n            <div class=\"sum-item\">\n                <div class=\"sum-title\">Total Referred</div>\n                <div class=\"sum-val\" style=\"color: #FF4D6B;\">${refCount}</div>\n            </div>\n            <div class=\"sum-item\">\n                <div class=\"sum-title\">Not Found</div>\n                <div class=\"sum-val\" style=\"color: #888888;\">${notFoundCount}</div>\n            </div>\n        </div>\n\n        <div class=\"result-container\">\n            ${htmlBoxes}\n        </div>\n    </div>\n</body>\n</html>\n`;\n\n// ৭. পে-লোড রিটার্ন করা\nreturn {\n    json: {\n        userName: instituteName,\n        userEmail: userEmail,\n        userSemester: semester, \n        totalPassed: passCount,\n        totalReferred: refCount,\n        totalNotFound: notFoundCount,\n        generatedHtml: finalHtml,\n        dynamicWidth: dynamicWidthInches,\n        dynamicHeight: dynamicHeightInches\n    }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        192,
+        0
+      ],
+      "id": "a8261430-3c2c-4671-bd39-804c81b4d51b",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputJson = $input.first().json;\nreturn {\n  binary: {\n    data: {\n      data: Buffer.from(inputJson.generatedHtml).toString('base64'),\n      mimeType: 'text/html',\n      fileName: 'index.html'\n    }\n  },\n  json: inputJson\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        464,
+        0
+      ],
+      "id": "dae674be-68ce-4cd2-b2bd-c31a4a69c0d9",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://YOUR_SERVER_IP:3000/forms/chromium/convert/html",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "paperWidth",
+              "value": "={{ $json.dynamicWidth }}"
+            },
+            {
+              "name": "paperHeight",
+              "value": "={{ $json.dynamicHeight }}"
+            },
+            {
+              "name": "marginTop",
+              "value": "0"
+            },
+            {
+              "name": "marginBottom",
+              "value": "0"
+            },
+            {
+              "name": "marginLeft",
+              "value": "0"
+            },
+            {
+              "name": "marginRight",
+              "value": "0"
+            },
+            {
+              "name": "printBackground",
+              "value": "true"
+            },
+            {
+              "name": "emulatedMediaType",
+              "value": "screen"
+            },
+            {
+              "parameterType": "formBinaryData",
+              "name": "index.html",
+              "inputDataFieldName": "data"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        736,
+        0
+      ],
+      "id": "5b134ee0-c561-4338-a741-773b94c13456",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.userEmail }}",
+        "subject": "=[BTEB Result] {{$json.userName}} এর {{$json.userSemester}} সেমিস্টারের রেজাল্ট প্রস্তুত!",
+        "message": "=HI {{ $('On form submission').item.json.user_name }} [BTEB Result] Your {{ $('On form submission').item.json.semester }} Semester Result for {{ $('On form submission').item.json.institute_name }} is Ready! \nPlease click on the attached PDF file below to automatically download your result. \n\nBest Regards,\nAtawur Rahman",
+        "options": {
+          "appendAttribution": false,
+          "attachmentsUi": {
+            "attachmentsBinary": [
+              {}
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        976,
+        0
+      ],
+      "id": "89cad66e-e74b-4654-bb6d-61e433664f88",
+      "name": "Send a message",
+      "webhookId": "52bd5007-66e2-4f33-bb24-b5263b35d44a",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "f6bc0540-a384-481d-bdfb-50c93c91fe5b",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "2e69eb85ecef75df38a45eefb8aa4efc770ecccdf8396d568c76633fb620830d"
+  },
+  "id": "kFKGaVJG5i9eVplu",
+  "tags": [
+    {
+      "updatedAt": "2026-05-01T06:56:54.291Z",
+      "createdAt": "2026-05-01T06:56:54.291Z",
+      "id": "M1akTui4UNb0zJMb",
+      "name": "bteb-result"
+    }
+  ]
+}
